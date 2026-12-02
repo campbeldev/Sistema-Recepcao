@@ -81,7 +81,7 @@ public class AlmocoController {
 
     @GetMapping("/hoje/pdf")
     public ResponseEntity<byte[]> pdf() {
-        String arquivo = "ALMOÇO-" + LocalDate.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy")) + ".pdf";
+        String arquivo = "CARDAPIO-" + LocalDate.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy")) + ".pdf";
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(arquivo, StandardCharsets.UTF_8).build().toString())
@@ -120,12 +120,5 @@ public class AlmocoController {
         return almocoService.alterarPeloLink(codigo, chave, entrada);
     }
 
-    @DeleteMapping("/publico/{codigo}/pedidos/meu")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void cancelarMeuPedido(@PathVariable String codigo,
-                                  @RequestHeader(value = CHAVE, required = false) String chave,
-                                  HttpServletRequest requisicao) {
-        limite.registrar(requisicao.getRemoteAddr());
-        almocoService.cancelarPeloLink(codigo, chave);
-    }
+    // Pelo link não se cancela: quem quer cancelar fala com a recepção (DELETE /hoje/pedidos/{pedidoId}).
 }

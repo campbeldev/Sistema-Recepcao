@@ -48,11 +48,11 @@ final class PdfDoAlmoco {
         PdfWriter.getInstance(documento, saida);
         documento.open();
 
-        documento.add(new Paragraph("Cardápio · Campbel", titulo));
+        documento.add(new Paragraph("CARDAPIO " + cardapio.dia().format(DATA), titulo));
         String situacao = cardapio.aberto()
                 ? "prévia, os pedidos ainda estão abertos até " + cardapio.fechaAs().format(HORA)
                 : "pedidos fechados";
-        documento.add(new Paragraph(cardapio.dia().format(DATA) + " · " + pedidos.size()
+        documento.add(new Paragraph("Campbel · " + pedidos.size()
                 + (pedidos.size() == 1 ? " prato" : " pratos") + " · " + situacao, subtitulo));
 
         // Quantos de cada proteína, numa faixa de quadros.

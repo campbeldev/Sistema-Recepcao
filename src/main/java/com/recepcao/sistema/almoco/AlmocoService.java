@@ -13,7 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.Normalizer;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -31,7 +33,8 @@ import java.util.Set;
  * fechar, e a recepção acompanha, lança o pedido de quem não conseguiu e gera o PDF para o restaurante.
  *
  * O link do dia leva um código sorteado e só funciona no próprio dia, enquanto os pedidos estão abertos.
- * Quem pede pelo link digita o nome e recebe uma chave que fica no celular: só ela altera ou cancela o pedido.
+ * Quem pede pelo link digita o nome e recebe uma chave que fica no celular: só ela altera o pedido.
+ * Cancelar, só a recepção.
  */
 @Service
 public class AlmocoService {
@@ -68,19 +71,59 @@ public class AlmocoService {
     public Painel painelDeHoje() {
         var cardapio = cardapioRepository.findByDia(hoje()).orElse(null);
         if (cardapio == null) {
-            Sugestao sugestao = cardapioRepository.findFirstByDiaBeforeOrderByDiaDesc(hoje())
-                    .map(anterior -> new Sugestao(
-                            List.copyOf(anterior.getProteinas()),
-                            List.copyOf(anterior.getAcompanhamentos()),
-                            anterior.getFechaAs()))
-                    .orElse(null);
-            return new Painel(null, List.of(), sugestao);
+            return new Painel(null, List.of(), sugestaoParaHoje(), null, List.of());
         }
 
         cardapio.garantirCodigoDoLink();
         List<PedidoDados> pedidos = pedidoRepository.findByCardapioIdOrderByFeitoEmAsc(cardapio.getId())
                 .stream().map(PedidoDados::de).toList();
-        return new Painel(CardapioDados.de(cardapio, agora()), pedidos, null);
+
+        // Quem pediu no último dia com cardápio e ainda não pediu hoje. O nome é comparado sem
+        // acento, maiúsculas e espaços a mais: "joão  silva" hoje conta como o "João Silva" de ontem.
+        Set<String> jaPediram = new HashSet<>();
+        pedidos.forEach(pedido -> jaPediram.add(comparavel(pedido.nome())));
+        Cardapio anterior = cardapioRepository.findFirstByDiaBeforeOrderByDiaDesc(hoje()).orElse(null);
+        List<String> faltamPedir = new ArrayList<>();
+        if (anterior != null) {
+            Set<String> vistos = new HashSet<>();
+            // Na ordem dos pedidos: se o nome veio escrito de dois jeitos, vale o primeiro.
+            pedidoRepository.findByCardapioIdOrderByFeitoEmAsc(anterior.getId()).stream()
+                    .map(PedidoDeAlmoco::getNome)
+                    .filter(nome -> !nome.isBlank())
+                    .forEach(nome -> {
+                        String chave = comparavel(nome);
+                        if (!jaPediram.contains(chave) && vistos.add(chave)) faltamPedir.add(nome);
+                    });
+            faltamPedir.sort(String.CASE_INSENSITIVE_ORDER);
+        }
+        return new Painel(CardapioDados.de(cardapio, agora()), pedidos, null,
+                anterior == null ? null : anterior.getDia(), faltamPedir);
+    }
+
+    /**
+     * As listas do último cardápio, para a recepção não digitar tudo de novo. A hora de fechar vem do
+     * último dia do mesmo tipo: na sexta, da sexta anterior; nos outros dias, do último que não foi sexta.
+     */
+    private Sugestao sugestaoParaHoje() {
+        List<Cardapio> anteriores = cardapioRepository.findTop10ByDiaBeforeOrderByDiaDesc(hoje());
+        if (anteriores.isEmpty()) return null;
+        Cardapio ultimo = anteriores.get(0);
+        boolean hojeESexta = hoje().getDayOfWeek() == DayOfWeek.FRIDAY;
+        LocalTime fechaAs = anteriores.stream()
+                .filter(anterior -> (anterior.getDia().getDayOfWeek() == DayOfWeek.FRIDAY) == hojeESexta)
+                .findFirst()
+                .orElse(ultimo)
+                .getFechaAs();
+        return new Sugestao(List.copyOf(ultimo.getProteinas()), List.copyOf(ultimo.getAcompanhamentos()), fechaAs);
+    }
+
+    /** O nome sem acento, em minúsculas e com um espaço só entre as palavras. */
+    static String comparavel(String nome) {
+        return Normalizer.normalize(nome, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .trim()
+                .replaceAll("\\s+", " ");
     }
 
     @Transactional
@@ -195,12 +238,6 @@ public class AlmocoService {
     public PedidoDados alterarPeloLink(String codigo, String chave, PedidoEntrada entrada) {
         Cardapio cardapio = cardapioDoLink(codigo);
         return gravar(cardapio, pedidoDaChaveOuErro(cardapio, chave), entrada, null);
-    }
-
-    @Transactional
-    public void cancelarPeloLink(String codigo, String chave) {
-        Cardapio cardapio = cardapioDoLink(codigo);
-        pedidoRepository.delete(pedidoDaChaveOuErro(cardapio, chave));
     }
 
     /** O cardápio de hoje pelo código do link, se os pedidos ainda estão abertos. */

@@ -84,10 +84,15 @@ public final class AlmocoDados {
     /** As listas do último cardápio, para a recepção não digitar tudo de novo. */
     public record Sugestao(List<String> proteinas, List<String> acompanhamentos, LocalTime fechaAs) {}
 
-    /** A tela Almoço da recepção: o cardápio de hoje (ou nulo) e os pedidos. */
+    /**
+     * A tela Almoço da recepção: o cardápio de hoje (ou nulo), os pedidos e quem pediu no último dia
+     * com cardápio mas ainda não pediu hoje, para a recepção lembrar.
+     */
     public record Painel(
             CardapioDados cardapio,
             List<PedidoDados> pedidos,
-            Sugestao sugestao
+            Sugestao sugestao,
+            LocalDate ultimoDia,
+            List<String> faltamPedir
     ) {}
 }
