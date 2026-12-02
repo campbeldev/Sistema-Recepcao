@@ -7,7 +7,7 @@ import './Almoco.css'
 
 const SIMBOLO = '/plataforma/campbel/campbel-simbolo.png'
 const CABECALHO_DA_CHAVE = 'X-Chave-Do-Pedido'
-// A chave do pedido de hoje fica neste celular: só com ela dá para alterar ou cancelar.
+// A chave do pedido de hoje fica neste celular: só com ela dá para alterar. Cancelar, só a recepção.
 const LEMBRAR_PEDIDO = 'recepcao-almoco-pedido'
 // O nome digitado, para não digitar de novo amanhã.
 const LEMBRAR_NOME = 'recepcao-almoco-nome'
@@ -51,8 +51,8 @@ function guardarNome(nome: string) {
 }
 
 // A página do link que vai no grupo do WhatsApp, aberta sem login: cada pessoa digita o nome,
-// escolhe a proteína e os acompanhamentos, e pode alterar ou cancelar até a hora de fechar,
-// só do mesmo celular. Fora do dia ou depois de fechar, o link não mostra nada.
+// escolhe a proteína e os acompanhamentos, e pode alterar até a hora de fechar, só do mesmo
+// celular. Cancelar fica com a recepção. Fora do dia ou depois de fechar, o link não mostra nada.
 export function PedidoDeAlmoco() {
   const [cardapio, setCardapio] = useState<Cardapio>()
   const [falha, setFalha] = useState<string>()
@@ -65,7 +65,6 @@ export function PedidoDeAlmoco() {
   const [erros, setErros] = useState<Record<string, string>>({})
   const [recusa, setRecusa] = useState<string>()
   const [enviando, setEnviando] = useState(false)
-  const [confirmandoCancelamento, setConfirmandoCancelamento] = useState(false)
 
   useEffect(() => {
     document.title = 'Almoço de hoje · Campbel'
@@ -139,25 +138,6 @@ export function PedidoDeAlmoco() {
     }
   }
 
-  async function cancelar() {
-    if (!chave) return
-    setEnviando(true)
-    setRecusa(undefined)
-    try {
-      await api.apagar(`/api/almoco/publico/${codigo}/pedidos/meu`, { [CABECALHO_DA_CHAVE]: chave })
-      guardarChave(null)
-      setChave(null)
-      setPedido(null)
-      setValores(PEDIDO_VAZIO)
-      setEditando(true)
-      setConfirmandoCancelamento(false)
-    } catch (erro) {
-      setRecusa(mensagemDe(erro))
-    } finally {
-      setEnviando(false)
-    }
-  }
-
   const dia = cardapio ? `${cardapio.dia.slice(8, 10)}/${cardapio.dia.slice(5, 7)}` : ''
 
   function conteudo() {
@@ -189,30 +169,15 @@ export function PedidoDeAlmoco() {
               }.`}
               hideCloseButton
             />
-            {confirmandoCancelamento ? (
-              <Stack gap={3}>
-                <p>Cancelar o seu pedido de hoje?</p>
-                <Button className="recepcao-pedir__largo" onClick={cancelar} disabled={enviando}>
-                  {enviando ? 'Cancelando…' : 'Cancelar pedido'}
-                </Button>
-                <Button className="recepcao-pedir__largo" kind="secondary" onClick={() => setConfirmandoCancelamento(false)}>
-                  Voltar
-                </Button>
-              </Stack>
-            ) : (
-              <Stack gap={3}>
-                <p>
-                  Dá para alterar ou cancelar até {emHoraCurta(cardapio.fechaAs)}, por este celular. De outro aparelho,
-                  fale com a recepção.
-                </p>
-                <Button className="recepcao-pedir__largo" onClick={() => setEditando(true)}>
-                  Alterar pedido
-                </Button>
-                <Button className="recepcao-pedir__largo" kind="secondary" onClick={() => setConfirmandoCancelamento(true)}>
-                  Cancelar pedido
-                </Button>
-              </Stack>
-            )}
+            <Stack gap={3}>
+              <p>
+                Dá para alterar até {emHoraCurta(cardapio.fechaAs)}, por este celular. Para cancelar, ou para mudar de
+                outro aparelho, fale com a recepção.
+              </p>
+              <Button className="recepcao-pedir__largo" onClick={() => setEditando(true)}>
+                Alterar pedido
+              </Button>
+            </Stack>
           </Stack>
         )}
 

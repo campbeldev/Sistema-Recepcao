@@ -12,7 +12,8 @@ import java.util.Map;
 /**
  * Quantos pedidos, alterações e cancelamentos o link aceita de um mesmo endereço por minuto.
  * Segura quem tentar encher a lista de pedidos falsos. O padrão é folgado porque no escritório
- * todo mundo sai pelo mesmo endereço de internet.
+ * todo mundo sai pelo mesmo endereço de internet: são uns 23 a 26 pedidos por dia, e o limite
+ * deixa mais que o dobro disso no mesmo minuto, contando as alterações.
  */
 @Component
 public class LimiteDoLink {
@@ -22,7 +23,7 @@ public class LimiteDoLink {
     private final int porMinuto;
     private final Map<String, Deque<Long>> tentativas = new HashMap<>();
 
-    public LimiteDoLink(@Value("${almoco.link.limite-por-minuto:30}") int porMinuto) {
+    public LimiteDoLink(@Value("${almoco.link.limite-por-minuto:60}") int porMinuto) {
         this.porMinuto = porMinuto;
     }
 

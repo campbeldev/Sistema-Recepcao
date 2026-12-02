@@ -125,9 +125,8 @@ class AlmocoServiceTest {
 
         assertThrows(NaoEncontradoException.class,
                 () -> servico.alterarPeloLink(link, "chave-de-outra-pessoa", pedido("Juliana Costa", "Lasanha")));
-        assertThrows(NaoEncontradoException.class, () -> servico.cancelarPeloLink(link, null));
         assertNull(servico.meuPedido(link, ""));
-        verify(pedidos, never()).delete(any());
+        verify(pedidos, never()).save(any());
     }
 
     @Test
@@ -143,6 +142,54 @@ class AlmocoServiceTest {
 
         assertEquals("Isca de carne", alterado.proteina());
         assertNull(alterado.lancadoPor());
+    }
+
+    @Test
+    void mostraQuemPediuNoUltimoDiaEAindaNaoPediuHoje() {
+        Cardapio hoje = cardapioDeHoje(LocalTime.of(10, 0));
+        LocalDate sexta = HOJE.minusDays(3);
+        Cardapio anterior = new Cardapio(sexta, "talita", LocalDateTime.of(sexta, LocalTime.of(8, 0)));
+        ReflectionTestUtils.setField(anterior, "id", 2L);
+        when(cardapios.findFirstByDiaBeforeOrderByDiaDesc(HOJE)).thenReturn(Optional.of(anterior));
+        when(pedidos.findByCardapioIdOrderByFeitoEmAsc(2L)).thenReturn(List.of(
+                pedidoDe(anterior, "João Silva"), pedidoDe(anterior, "Carla Souza"),
+                pedidoDe(anterior, "Bruno Alves"), pedidoDe(anterior, "bruno  alves")));
+        when(pedidos.findByCardapioIdOrderByFeitoEmAsc(1L)).thenReturn(List.of(pedidoDe(hoje, "joao silva")));
+
+        AlmocoDados.Painel painel = servicoAs(9, 0).painelDeHoje();
+
+        assertEquals(sexta, painel.ultimoDia());
+        assertEquals(List.of("Bruno Alves", "Carla Souza"), painel.faltamPedir());
+    }
+
+    @Test
+    void naSextaAHoraDeFecharVemDaSextaAnteriorENosOutrosDiasDoUltimoDiaComum() {
+        LocalDate sexta = LocalDate.of(2026, 11, 20);
+        LocalDate segunda = LocalDate.of(2026, 11, 23);
+        Cardapio quinta = cardapioDe(LocalDate.of(2026, 11, 19), LocalTime.of(10, 0));
+        Cardapio quarta = cardapioDe(LocalDate.of(2026, 11, 18), LocalTime.of(10, 0));
+        Cardapio sextaPassada = cardapioDe(LocalDate.of(2026, 11, 13), LocalTime.of(11, 30));
+        Cardapio dessaSexta = cardapioDe(sexta, LocalTime.of(11, 30));
+        when(cardapios.findByDia(any())).thenReturn(Optional.empty());
+        when(cardapios.findTop10ByDiaBeforeOrderByDiaDesc(sexta)).thenReturn(List.of(quinta, quarta, sextaPassada));
+        when(cardapios.findTop10ByDiaBeforeOrderByDiaDesc(segunda)).thenReturn(List.of(dessaSexta, quinta, quarta));
+
+        assertEquals(LocalTime.of(11, 30), servicoEm(sexta, 8, 0).painelDeHoje().sugestao().fechaAs());
+        assertEquals(LocalTime.of(10, 0), servicoEm(segunda, 8, 0).painelDeHoje().sugestao().fechaAs());
+    }
+
+    private static Cardapio cardapioDe(LocalDate dia, LocalTime fechaAs) {
+        Cardapio cardapio = new Cardapio(dia, "talita", LocalDateTime.of(dia, LocalTime.of(8, 0)));
+        cardapio.setProteinas(List.of("Lasanha"));
+        cardapio.setAcompanhamentos(List.of("Arroz"));
+        cardapio.setFechaAs(fechaAs);
+        return cardapio;
+    }
+
+    private static PedidoDeAlmoco pedidoDe(Cardapio cardapio, String nome) {
+        PedidoDeAlmoco pedido = new PedidoDeAlmoco(cardapio);
+        pedido.preencher(nome, "Lasanha", List.of(), null, LocalDateTime.of(cardapio.getDia(), LocalTime.of(9, 0)), null);
+        return pedido;
     }
 
     @Test

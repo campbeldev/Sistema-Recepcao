@@ -99,7 +99,7 @@ export function Almoco() {
     return <DataTableSkeleton columnCount={COLUNAS} showHeader={false} showToolbar={false} />
   }
 
-  const { cardapio, pedidos } = painel
+  const { cardapio, pedidos, ultimoDia, faltamPedir } = painel
   const repetidos = nomesRepetidos(pedidos)
   const encontrados = pedidos.filter((pedido) =>
     combinaComBusca(busca, pedido.nome, pedido.proteina, pedido.acompanhamentos.join(' '), pedido.observacao ?? ''),
@@ -220,6 +220,15 @@ export function Almoco() {
               </TableBody>
             </Table>
           </TableContainer>
+
+          {ultimoDia && faltamPedir.length > 0 && (
+            <p>
+              <strong>
+                Pediram em {ultimoDia.slice(8, 10)}/{ultimoDia.slice(5, 7)} e ainda não pediram hoje ({faltamPedir.length}):
+              </strong>{' '}
+              {faltamPedir.join(', ')}.
+            </p>
+          )}
         </>
       )}
 

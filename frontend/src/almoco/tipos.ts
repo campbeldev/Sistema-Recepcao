@@ -29,6 +29,9 @@ export type Painel = {
   cardapio: Cardapio | null
   pedidos: Pedido[]
   sugestao: Sugestao | null
+  // O último dia com cardápio antes de hoje e quem pediu nele mas ainda não pediu hoje.
+  ultimoDia: string | null
+  faltamPedir: string[]
 }
 
 // O prato: o mesmo no link do grupo e na janela da recepção.
@@ -64,11 +67,11 @@ export function linkDoDia(cardapio: Cardapio): string {
   return `${window.location.origin}/almoco/${cardapio.codigoDoLink}`
 }
 
-// O texto que a recepção cola no grupo do WhatsApp.
+// O texto que a recepção cola no grupo do WhatsApp. Sem as proteínas: quem quiser ver o cardápio abre o link.
 export function mensagemDoGrupo(cardapio: Cardapio, endereco: string): string {
   const [, mes, dia] = cardapio.dia.split('-')
   return [
-    `Cardápio de hoje (${dia}/${mes}): ${emLista(cardapio.proteinas)}.`,
+    `Cardápio de hoje (${dia}/${mes})`,
     `Faça seu pedido até ${emHoraCurta(cardapio.fechaAs)} pelo link:`,
     endereco,
   ].join('\n')

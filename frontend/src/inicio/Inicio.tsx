@@ -100,7 +100,7 @@ function Mosaico({ proxima, outras, agora }: { proxima?: Reuniao; outras: Reunia
   )
 }
 
-// As agendadas de amanhã até daqui a uma semana, agrupadas por dia.
+// Todas as agendadas de amanhã em diante, agrupadas por dia.
 function ProximosDias({ reunioes }: { reunioes: Reuniao[] }) {
   const porDia = new Map<string, Reuniao[]>()
   reunioes.forEach((reuniao) => {
@@ -109,9 +109,9 @@ function ProximosDias({ reunioes }: { reunioes: Reuniao[] }) {
   })
 
   return (
-    <Bloco titulo="Próximos dias" contagem={`${reunioes.length} agendadas`}>
+    <Bloco titulo="Próximas reuniões" contagem={`${reunioes.length} agendadas`}>
       <div className="recepcao-corpo">
-        {reunioes.length === 0 && <p>Nenhuma reunião agendada nos próximos 7 dias.</p>}
+        {reunioes.length === 0 && <p>Nenhuma reunião agendada daqui para a frente.</p>}
         {[...porDia.entries()].map(([dia, doDia]) => {
           const [ano, mes, numero] = dia.split('-').map(Number)
           const semana = DIAS_DA_SEMANA[new Date(ano, mes - 1, numero).getDay()]
@@ -256,13 +256,10 @@ export function Inicio() {
 
   const naoCanceladas = (reunioes ?? []).filter((reuniao) => reuniao.status !== 'CANCELADA')
   const deHoje = naoCanceladas.filter(ehHoje).sort(porHorario)
+  // Todas as de amanhã em diante, sem limite de dias.
   const amanha = daquiA(1)
-  const semana = daquiA(7)
   const proximas = naoCanceladas
-    .filter((reuniao) => {
-      const dia = reuniao.datahoraReuniao.slice(0, 10)
-      return dia >= amanha && dia <= semana
-    })
+    .filter((reuniao) => reuniao.datahoraReuniao.slice(0, 10) >= amanha)
     .sort(porHorario)
   const agendadas = naoCanceladas.filter(
     (reuniao) => reuniao.status === 'AGENDADA' && reuniao.datahoraReuniao.slice(0, 10) >= hojeNaApi(),
@@ -270,7 +267,7 @@ export function Inicio() {
   const lembretesDeHoje = (lembretes ?? []).filter(paraHoje)
   const lembretesPendentes = (lembretes ?? []).filter((lembrete) => !lembrete.feito).sort(naOrdem)
 
-  // No mosaico e nos próximos dias só entram as que ainda vão acontecer: sem canceladas nem realizadas.
+  // No mosaico e nas próximas reuniões só entram as que ainda vão acontecer: sem canceladas nem realizadas.
   const [proxima, ...outrasDeHoje] = deHoje.filter(
     (reuniao) => reuniao.status === 'AGENDADA' && new Date(reuniao.datahoraReuniao) >= agora,
   )
@@ -281,7 +278,7 @@ export function Inicio() {
       <FaixaDeNumeros
         itens={[
           { valor: reunioes ? emNumero(deHoje.length) : VAZIO, rotulo: 'hoje' },
-          { valor: reunioes ? emNumero(proximas.length) : VAZIO, rotulo: 'nos próximos 7 dias' },
+          { valor: reunioes ? emNumero(proximas.length) : VAZIO, rotulo: 'próximas reuniões' },
           { valor: reunioes ? emNumero(agendadas.length) : VAZIO, rotulo: 'agendadas' },
           { valor: lembretes ? emNumero(lembretesDeHoje.length) : VAZIO, rotulo: 'lembretes para hoje' },
         ]}
