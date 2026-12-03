@@ -92,7 +92,7 @@ export function Almoco() {
   }
 
   if (falha) {
-    return <InlineNotification kind="error" title="Não foi possível carregar o almoço." subtitle={falha} hideCloseButton />
+    return <InlineNotification kind="error" title="Não foi possível carregar o cardápio." subtitle={falha} hideCloseButton />
   }
 
   if (!painel) {
