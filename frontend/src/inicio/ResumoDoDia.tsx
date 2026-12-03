@@ -4,7 +4,7 @@ import { api } from '../comum/api'
 import { irPara } from '../comum/endereco'
 import { emHora, hojeNaApi } from '../comum/formato'
 import { ehHoje, nomeDaSala, nomesDe, porHorario, type Reuniao } from '../reunioes/tipos'
-import { horaDo, naOrdem, type Lembrete } from '../lembretes/tipos'
+import { emAberto, horaDo, naOrdem, type Lembrete } from '../lembretes/tipos'
 import './ResumoDoDia.css'
 
 /*
@@ -80,7 +80,7 @@ export function ResumoDoDia({ usuario, aoTerminar }: Props) {
         .filter((reuniao) => reuniao.status === 'AGENDADA' && ehHoje(reuniao))
         .sort(porHorario)
       const lembretesDeHoje = todosOsLembretes
-        .filter((lembrete) => !lembrete.feito && lembrete.dia === hoje)
+        .filter((lembrete) => emAberto(lembrete) && lembrete.dia === hoje)
         .sort(naOrdem)
       marcarMostrado(usuario)
       if (deHoje.length === 0 && lembretesDeHoje.length === 0) {
