@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   DataTableSkeleton,
   InlineNotification,
+  Link,
   Stack,
   Tile,
 } from '@carbon/react'
 import type { ReactNode } from 'react'
-import { SegundaLinha } from 'campbel-ui'
+import { Confirmacao, SegundaLinha } from 'campbel-ui'
 import { api, mensagemDe } from '../comum/api'
 import { irPara } from '../comum/endereco'
 import { VAZIO, emHora, emNumero, hojeNaApi } from '../comum/formato'
@@ -14,7 +15,7 @@ import { CartaoDaReuniao } from '../reunioes/CartaoDaReuniao'
 import { SituacaoDaReuniao } from '../reunioes/SituacaoDaReuniao'
 import { ehHoje, nomeDaSala, nomesDe, porHorario, type Reuniao } from '../reunioes/tipos'
 import { SituacaoDoLembrete } from '../lembretes/SituacaoDoLembrete'
-import { horaDo, naOrdem, paraHoje, type Lembrete } from '../lembretes/tipos'
+import { emAberto, horaDo, naOrdem, paraHoje, type Lembrete } from '../lembretes/tipos'
 import './Inicio.css'
 
 const COLUNAS = 5
@@ -72,12 +73,12 @@ function Bloco({ titulo, contagem, children }: { titulo: string; contagem: strin
   )
 }
 
-// Hoje em mosaico: a próxima reunião numa folha grande de lateral preta, ocupando dois quadrados;
-// as outras que ainda vão acontecer preenchem os espaços ao redor.
+// As reuniões de hoje em mosaico, à esquerda do "Hoje": a próxima numa folha grande de lateral preta,
+// na largura toda; as outras que ainda vão acontecer, duas por linha embaixo dela.
 function Mosaico({ proxima, outras, agora }: { proxima?: Reuniao; outras: Reuniao[]; agora: Date }) {
   const quantas = (proxima ? 1 : 0) + outras.length
   return (
-    <Bloco titulo="Hoje" contagem={quantas === 1 ? '1 ainda vai acontecer' : `${quantas} ainda vão acontecer`}>
+    <Bloco titulo="Reuniões de hoje" contagem={quantas === 1 ? '1 ainda vai acontecer' : `${quantas} ainda vão acontecer`}>
       <div className="recepcao-corpo">
         {!proxima ? (
           <Tile>Nenhuma reunião agendada para o resto de hoje.</Tile>
@@ -163,70 +164,91 @@ function DiaDoLembrete({ lembrete }: { lembrete: Lembrete }) {
   )
 }
 
-// Só os lembretes por fazer; os feitos ficam na tela de Lembretes (opção D escolhida em 2026-11-24).
-// Os de hoje em cima, em quadros com a hora grande, como os cartões de reunião;
-// os atrasados e os dos próximos dias embaixo, numa lista curta com a data.
-function BlocoDeLembretes({ lembretes }: { lembretes: Lembrete[] }) {
-  const hoje = hojeNaApi()
-  const deHoje = lembretes.filter((lembrete) => lembrete.dia === hoje)
-  const outros = lembretes.filter((lembrete) => lembrete.dia !== hoje)
-  const contagem = [
-    deHoje.length === 1 ? '1 hoje' : `${deHoje.length} hoje`,
-    outros.length === 1 ? '1 outro' : `${outros.length} outros`,
-  ].join(' · ')
+// A coluna da direita do "Hoje" (opção C, cor Q, escolhidas em 2026-12-03): os lembretes de hoje
+// em cartões lilás-acinzentados, com a hora grande. O próximo leva o aviso "Próximo · em X".
+function LembretesDeHoje({
+  lembretes,
+  agora,
+  aoConcluir,
+}: {
+  lembretes: Lembrete[]
+  agora: Date
+  aoConcluir: (lembrete: Lembrete) => void
+}) {
+  const minutosDeAgora = agora.getHours() * 60 + agora.getMinutes()
+  const minutosDo = (lembrete: Lembrete) => {
+    const hora = horaDo(lembrete)
+    return hora ? Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5)) : null
+  }
+  // Com hora primeiro, na ordem do dia; os de "Dia todo" no fim.
+  const naOrdemDoDia = [...lembretes].sort((a, b) => (minutosDo(a) ?? 24 * 60) - (minutosDo(b) ?? 24 * 60))
+  const proximo = naOrdemDoDia.find((lembrete) => (minutosDo(lembrete) ?? -1) >= minutosDeAgora)
 
   return (
-    <Bloco titulo="Lembretes" contagem={contagem}>
+    <Bloco titulo="Lembretes de hoje" contagem={lembretes.length === 1 ? '1 por fazer' : `${lembretes.length} por fazer`}>
+      <div className="recepcao-corpo">
+        {lembretes.length === 0 && <Tile>Nenhum lembrete para hoje.</Tile>}
+        {naOrdemDoDia.map((lembrete) => {
+          const hora = horaDo(lembrete)
+          const minutos = minutosDo(lembrete)
+          return (
+            <div key={lembrete.id} className="recepcao-lembrete">
+              <div className="recepcao-lembrete__lateral">
+                {hora ? (
+                  <span className="recepcao-lembrete__hora">{hora}</span>
+                ) : (
+                  <span className="recepcao-lembrete__dia-todo">Dia todo</span>
+                )}
+              </div>
+              <Stack gap={3} className="recepcao-lembrete__miolo">
+                {lembrete === proximo && minutos !== null && (
+                  <span className="recepcao-folha__aviso">Próximo · em {emQuanto(minutos - minutosDeAgora)}</span>
+                )}
+                <strong>{lembrete.descricao}</strong>
+                {lembrete.paraQuem && <SegundaLinha>Para {lembrete.paraQuem}</SegundaLinha>}
+                <Link
+                  href="#/lembretes"
+                  onClick={(evento) => {
+                    evento.preventDefault()
+                    aoConcluir(lembrete)
+                  }}
+                >
+                  Marcar como feito
+                </Link>
+              </Stack>
+            </div>
+          )
+        })}
+      </div>
+    </Bloco>
+  )
+}
+
+// Os lembretes que não são de hoje: os atrasados (data em vermelho) e os dos próximos dias.
+function OutrosLembretes({ lembretes }: { lembretes: Lembrete[] }) {
+  return (
+    <Bloco titulo="Outros lembretes" contagem={lembretes.length === 1 ? '1 pendente' : `${lembretes.length} pendentes`}>
       {lembretes.length === 0 && (
         <div className="recepcao-corpo">
-          <p>Nenhum lembrete pendente.</p>
+          <p>Nenhum lembrete pendente para outros dias.</p>
         </div>
       )}
-      {deHoje.length > 0 && (
-        <div className="recepcao-lembretes__hoje">
-          {deHoje.map((lembrete) => {
-            const hora = horaDo(lembrete)
-            return (
-              <button
-                key={lembrete.id}
-                type="button"
-                className="recepcao-lembretes__cartao"
-                title="Ver lembretes"
-                onClick={() => irPara('/lembretes')}
-              >
-                <span className={hora ? 'recepcao-lembretes__hora' : 'recepcao-lembretes__hora recepcao-lembretes__hora--dia'}>
-                  {hora ?? 'Dia todo'}
-                </span>
-                <span>
-                  {lembrete.descricao}
-                  {lembrete.paraQuem && <SegundaLinha>Para {lembrete.paraQuem}</SegundaLinha>}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      )}
-      {outros.length > 0 && (
-        <>
-          <div className="recepcao-lembretes__rotulo">{deHoje.length > 0 ? 'Outros dias' : 'Próximos e atrasados'}</div>
-          {outros.map((lembrete) => (
-            <button
-              key={lembrete.id}
-              type="button"
-              className="recepcao-lembretes__linha"
-              title="Ver lembretes"
-              onClick={() => irPara('/lembretes')}
-            >
-              <DiaDoLembrete lembrete={lembrete} />
-              <span>
-                {lembrete.descricao}
-                {lembrete.paraQuem && <SegundaLinha>Para {lembrete.paraQuem}</SegundaLinha>}
-              </span>
-              <SituacaoDoLembrete lembrete={lembrete} />
-            </button>
-          ))}
-        </>
-      )}
+      {lembretes.map((lembrete) => (
+        <button
+          key={lembrete.id}
+          type="button"
+          className="recepcao-lembretes__linha"
+          title="Ver lembretes"
+          onClick={() => irPara('/lembretes')}
+        >
+          <DiaDoLembrete lembrete={lembrete} />
+          <span>
+            {lembrete.descricao}
+            {lembrete.paraQuem && <SegundaLinha>Para {lembrete.paraQuem}</SegundaLinha>}
+          </span>
+          <SituacaoDoLembrete lembrete={lembrete} />
+        </button>
+      ))}
     </Bloco>
   )
 }
@@ -235,18 +257,35 @@ export function Inicio() {
   const [reunioes, setReunioes] = useState<Reuniao[]>()
   const [lembretes, setLembretes] = useState<Lembrete[]>()
   const [falha, setFalha] = useState<string>()
+  const [aviso, setAviso] = useState<string>()
+  const [falhaDoLembrete, setFalhaDoLembrete] = useState<string>()
   const agora = useAgora()
+
+  const carregarLembretes = useCallback(() => {
+    api
+      .ler<Lembrete[]>('/api/lembretes')
+      .then(setLembretes)
+      .catch(() => setLembretes([]))
+  }, [])
 
   useEffect(() => {
     api
       .ler<Reuniao[]>('/reunioes')
       .then(setReunioes)
       .catch((erro) => setFalha(mensagemDe(erro)))
-    api
-      .ler<Lembrete[]>('/api/lembretes')
-      .then(setLembretes)
-      .catch(() => setLembretes([]))
-  }, [])
+    carregarLembretes()
+  }, [carregarLembretes])
+
+  async function concluir(lembrete: Lembrete) {
+    try {
+      await api.gravar(`/api/lembretes/${lembrete.id}/concluir`)
+      setAviso('Lembrete marcado como feito.')
+    } catch (erro) {
+      setAviso(undefined)
+      setFalhaDoLembrete(mensagemDe(erro))
+    }
+    carregarLembretes()
+  }
 
   if (falha) {
     return (
@@ -265,7 +304,11 @@ export function Inicio() {
     (reuniao) => reuniao.status === 'AGENDADA' && reuniao.datahoraReuniao.slice(0, 10) >= hojeNaApi(),
   )
   const lembretesDeHoje = (lembretes ?? []).filter(paraHoje)
-  const lembretesPendentes = (lembretes ?? []).filter((lembrete) => !lembrete.feito).sort(naOrdem)
+  const hoje = hojeNaApi()
+  const pendentesDeHoje = (lembretes ?? []).filter((lembrete) => emAberto(lembrete) && lembrete.dia === hoje)
+  const pendentesDeOutrosDias = (lembretes ?? [])
+    .filter((lembrete) => emAberto(lembrete) && lembrete.dia !== hoje)
+    .sort(naOrdem)
 
   // No mosaico e nas próximas reuniões só entram as que ainda vão acontecer: sem canceladas nem realizadas.
   const [proxima, ...outrasDeHoje] = deHoje.filter(
@@ -275,6 +318,15 @@ export function Inicio() {
 
   return (
     <Stack gap={5} className="recepcao-inicio">
+      {aviso && <Confirmacao texto={aviso} aoFechar={() => setAviso(undefined)} />}
+      {falhaDoLembrete && (
+        <InlineNotification
+          kind="error"
+          title="O lembrete não foi marcado como feito."
+          subtitle={falhaDoLembrete}
+          onCloseButtonClick={() => setFalhaDoLembrete(undefined)}
+        />
+      )}
       <FaixaDeNumeros
         itens={[
           { valor: reunioes ? emNumero(deHoje.length) : VAZIO, rotulo: 'hoje' },
@@ -288,10 +340,13 @@ export function Inicio() {
         <DataTableSkeleton columnCount={COLUNAS} rowCount={3} showHeader={false} showToolbar={false} />
       ) : (
         <>
-          <Mosaico proxima={proxima} outras={outrasDeHoje} agora={agora} />
+          <div className="recepcao-hoje">
+            <Mosaico proxima={proxima} outras={outrasDeHoje} agora={agora} />
+            <LembretesDeHoje lembretes={pendentesDeHoje} agora={agora} aoConcluir={concluir} />
+          </div>
           <div className="recepcao-meio-a-meio">
             <ProximosDias reunioes={agendadasProximas} />
-            <BlocoDeLembretes lembretes={lembretesPendentes} />
+            <OutrosLembretes lembretes={pendentesDeOutrosDias} />
           </div>
         </>
       )}

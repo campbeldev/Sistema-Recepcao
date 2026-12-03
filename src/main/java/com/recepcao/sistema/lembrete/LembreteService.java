@@ -34,9 +34,28 @@ public class LembreteService {
     }
 
     @Transactional
-    public LembreteDados marcarFeito(Long id, boolean feito) {
+    public LembreteDados concluir(Long id) {
         Lembrete lembrete = buscar(id);
-        lembrete.setFeito(feito);
+        lembrete.setFeito(true);
+        lembrete.setCancelado(false);
+        return LembreteDados.de(lembrete);
+    }
+
+    /** O cancelado sai do Início, do sino e do resumo do dia, mas continua na lista. */
+    @Transactional
+    public LembreteDados cancelar(Long id) {
+        Lembrete lembrete = buscar(id);
+        lembrete.setCancelado(true);
+        lembrete.setFeito(false);
+        return LembreteDados.de(lembrete);
+    }
+
+    /** Volta a ser pendente, venha de feito ou de cancelado. */
+    @Transactional
+    public LembreteDados reabrir(Long id) {
+        Lembrete lembrete = buscar(id);
+        lembrete.setFeito(false);
+        lembrete.setCancelado(false);
         return LembreteDados.de(lembrete);
     }
 

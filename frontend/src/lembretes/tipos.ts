@@ -8,6 +8,7 @@ export type Lembrete = {
   dia: string
   hora: string | null
   feito: boolean
+  cancelado: boolean
   criadoPor: string
   criadoEm: string
 }
@@ -22,26 +23,32 @@ export function quandoDo(lembrete: Lembrete): string {
   return hora ? `${emData(lembrete.dia)} ${hora}` : emData(lembrete.dia)
 }
 
+// Ainda por fazer: nem feito nem cancelado.
+export function emAberto(lembrete: Lembrete): boolean {
+  return !lembrete.feito && !lembrete.cancelado
+}
+
 export function estaAtrasado(lembrete: Lembrete): boolean {
-  return !lembrete.feito && lembrete.dia < hojeNaApi()
+  return emAberto(lembrete) && lembrete.dia < hojeNaApi()
 }
 
 // O que ainda está por fazer até hoje, contando os atrasados.
 export function paraHoje(lembrete: Lembrete): boolean {
-  return !lembrete.feito && lembrete.dia <= hojeNaApi()
+  return emAberto(lembrete) && lembrete.dia <= hojeNaApi()
 }
 
 export function nomeDaSituacao(lembrete: Lembrete): string {
+  if (lembrete.cancelado) return 'Cancelado'
   if (lembrete.feito) return 'Feito'
   return estaAtrasado(lembrete) ? 'Atrasado' : 'Pendente'
 }
 
 // Os pendentes primeiro, do mais antigo para o mais novo; sem hora vem antes, valendo o dia todo.
-// Depois os feitos, do mais recente para o mais antigo.
+// Depois os feitos e os cancelados, do mais recente para o mais antigo.
 export function naOrdem(a: Lembrete, b: Lembrete): number {
-  if (a.feito !== b.feito) return a.feito ? 1 : -1
+  if (emAberto(a) !== emAberto(b)) return emAberto(a) ? -1 : 1
   const chave = (lembrete: Lembrete) => `${lembrete.dia} ${lembrete.hora ?? ''}`
-  return a.feito ? chave(b).localeCompare(chave(a)) : chave(a).localeCompare(chave(b))
+  return emAberto(a) ? chave(a).localeCompare(chave(b)) : chave(b).localeCompare(chave(a))
 }
 
 // Os lembretes de hoje e os atrasados, para o sino.

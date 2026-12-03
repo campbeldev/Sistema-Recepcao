@@ -12,6 +12,7 @@ public record LembreteDados(
         LocalDate dia,
         LocalTime hora,
         boolean feito,
+        boolean cancelado,
         String criadoPor,
         LocalDateTime criadoEm
 ) {
@@ -24,6 +25,7 @@ public record LembreteDados(
                 lembrete.getDia(),
                 lembrete.getHora(),
                 lembrete.isFeito(),
+                lembrete.isCancelado(),
                 lembrete.getCriadoPor(),
                 lembrete.getCriadoEm()
         );

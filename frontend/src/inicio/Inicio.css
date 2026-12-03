@@ -157,14 +157,8 @@
   zoom: 1.1;
 }
 
-/* Lembretes no Início (opção D): os de hoje em quadros cinza com a hora grande; os outros numa lista curta. */
-.recepcao-lembretes__hoje {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0 1rem 1rem;
-}
+/* Os outros lembretes no Início (atrasados e próximos dias), numa lista curta com a data. */
 
-.recepcao-lembretes__cartao,
 .recepcao-lembretes__linha {
   display: grid;
   align-items: start;
@@ -176,38 +170,10 @@
   cursor: pointer;
 }
 
-.recepcao-lembretes__cartao {
-  grid-template-columns: 4.5rem minmax(0, 1fr);
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  background: #f4f4f4;
-}
 
-.recepcao-lembretes__cartao:hover {
-  background: var(--cds-layer-hover-01, #e8e8e8);
-}
 
-.recepcao-lembretes__hora {
-  font-size: 1.25rem;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
 
-.recepcao-lembretes__hora--dia {
-  padding-top: 0.125rem;
-  color: var(--cds-text-secondary, #525252);
-  font-size: var(--cds-label-01-font-size, 0.75rem);
-  letter-spacing: 0.32px;
-}
 
-.recepcao-lembretes__rotulo {
-  padding: 0.25rem 1rem 0.375rem;
-  color: var(--cds-text-secondary, #525252);
-  font-size: var(--cds-label-01-font-size, 0.75rem);
-  font-weight: 600;
-  letter-spacing: 0.32px;
-  text-transform: uppercase;
-}
 
 .recepcao-lembretes__linha {
   grid-template-columns: 3.5rem minmax(0, 1fr) auto;
@@ -221,7 +187,6 @@
   background: var(--cds-layer-hover-01, #e8e8e8);
 }
 
-.recepcao-lembretes__cartao:focus-visible,
 .recepcao-lembretes__linha:focus-visible {
   outline: 2px solid var(--cds-focus, #0f62fe);
   outline-offset: -2px;
@@ -235,4 +200,69 @@
 .recepcao-lembretes__dia--atrasado {
   color: var(--cds-text-error, #da1e28);
   font-weight: 600;
+}
+
+/* O "Hoje" (opção C, escolhida em 2026-12-03): reuniões à esquerda, lembretes de hoje à direita. */
+.recepcao-hoje {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.recepcao-hoje .recepcao-mosaico {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.recepcao-hoje .recepcao-mosaico__destaque {
+  grid-row: auto;
+}
+
+/* O cartão do lembrete de hoje, na cor Q (lilás-acinzentado, tom pastel): fundo clarinho,
+   lateral um pouco mais forte com a hora grande e o texto num lilás escuro, para ler bem. */
+.recepcao-lembrete {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  background: #f4f2fb;
+  color: #161616;
+}
+
+.recepcao-lembrete__lateral {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: 1rem 0.5rem;
+  background: #e5e0f5;
+  color: #3c3170;
+  text-align: center;
+}
+
+.recepcao-lembrete__hora {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.recepcao-lembrete__dia-todo {
+  padding-top: 0.25rem;
+  font-size: var(--cds-label-01-font-size, 0.75rem);
+  font-weight: 600;
+  letter-spacing: 0.32px;
+  text-transform: uppercase;
+}
+
+.recepcao-lembrete__miolo {
+  padding: 1rem;
+  min-width: 0;
+}
+
+.recepcao-lembrete__miolo strong {
+  font-weight: 600;
+}
+
+@media (max-width: 66rem) {
+  .recepcao-hoje,
+  .recepcao-hoje .recepcao-mosaico {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

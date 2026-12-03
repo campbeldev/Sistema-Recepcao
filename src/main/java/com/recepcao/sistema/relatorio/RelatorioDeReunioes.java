@@ -146,9 +146,10 @@ public class RelatorioDeReunioes {
                             .thenComparing(Lembrete::getHora, Comparator.nullsFirst(Comparator.naturalOrder())))
                     .toList();
             long feitos = lembretes.stream().filter(Lembrete::isFeito).count();
+            long cancelados = lembretes.stream().filter(Lembrete::isCancelado).count();
             resumo.add(new String[]{"TOTAL DE LEMBRETES", String.valueOf(lembretes.size())});
             resumo.add(new String[]{"LEMBRETES FEITOS", String.valueOf(feitos)});
-            resumo.add(new String[]{"LEMBRETES PENDENTES", String.valueOf(lembretes.size() - feitos)});
+            resumo.add(new String[]{"LEMBRETES PENDENTES", String.valueOf(lembretes.size() - feitos - cancelados)});
             tabelas.add(new Tabela("LEMBRETES",
                     new String[]{"DIA", "DESCRIÇÃO", "PARA QUEM", "SITUAÇÃO", "CRIADO POR"},
                     new float[]{1.3f, 4.4f, 1.6f, 1.1f, 1.6f},
@@ -175,7 +176,7 @@ public class RelatorioDeReunioes {
         LocalTime hora = l.getHora();
         String quando = l.getDia().format(DATA) + (hora == null ? "" : " " + hora.format(HORA));
         // A mesma regra da tela de lembretes.
-        String situacao = l.isFeito() ? "Feito" : l.getDia().isBefore(hoje) ? "Atrasado" : "Pendente";
+        String situacao = l.isCancelado() ? "Cancelado" : l.isFeito() ? "Feito" : l.getDia().isBefore(hoje) ? "Atrasado" : "Pendente";
         return new String[]{
                 quando,
                 l.getDescricao() == null ? "" : l.getDescricao(),
