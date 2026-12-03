@@ -20,6 +20,7 @@ import { Add } from '@carbon/icons-react'
 import { CampoDeBusca, Confirmacao, LinhaQueAbre, SegundaLinha, combinaComBusca } from 'campbel-ui'
 import { api, mensagemDe } from '../comum/api'
 import { irPara } from '../comum/endereco'
+import { QuantidadeNoTitulo } from '../comum/QuantidadeNoTitulo'
 import { VAZIO } from '../comum/formato'
 import { ehAdmin, useSessao } from '../comum/sessao'
 import { CadastroDeContato } from './CadastroDeContato'
@@ -88,6 +89,7 @@ export function Contatos() {
 
   return (
     <Stack gap={5}>
+      <QuantidadeNoTitulo quantidade={contatos?.length} />
       {aviso && <Confirmacao texto={aviso} aoFechar={() => setAviso(undefined)} />}
 
       {!contatos ? (
