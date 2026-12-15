@@ -37,7 +37,7 @@ const MENU: Grupo[] = [
         descricao: 'As pessoas da empresa, com o setor, o ramal, o e-mail, o celular e o dia do aniversário.',
       },
       {
-        nome: 'Almoço',
+        nome: 'Cardápio',
         endereco: '/almoco',
         descricao: 'O cardápio de hoje, o pedido de cada pessoa e o PDF para o restaurante.',
       },

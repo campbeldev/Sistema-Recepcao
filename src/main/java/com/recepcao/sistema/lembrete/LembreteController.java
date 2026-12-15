@@ -35,11 +35,16 @@ public class LembreteController {
 
     @PostMapping("/{id}/concluir")
     public LembreteDados concluir(@PathVariable Long id) {
-        return lembreteService.marcarFeito(id, true);
+        return lembreteService.concluir(id);
+    }
+
+    @PostMapping("/{id}/cancelar")
+    public LembreteDados cancelar(@PathVariable Long id) {
+        return lembreteService.cancelar(id);
     }
 
     @PostMapping("/{id}/reabrir")
     public LembreteDados reabrir(@PathVariable Long id) {
-        return lembreteService.marcarFeito(id, false);
+        return lembreteService.reabrir(id);
     }
 }

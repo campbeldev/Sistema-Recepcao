@@ -13,6 +13,7 @@ export default defineConfig({
       { find: /^react$/, replacement: globais('react.ts') },
       { find: /^react\/jsx-runtime$/, replacement: globais('jsx-runtime.ts') },
       { find: /^react-dom\/client$/, replacement: globais('react-dom.ts') },
+      { find: /^react-dom$/, replacement: globais('react-dom.ts') },
       { find: /^@carbon\/react$/, replacement: globais('carbon.ts') },
       { find: /^@carbon\/icons-react$/, replacement: globais('icones.ts') },
       { find: /^campbel-ui$/, replacement: globais('campbel-ui.ts') },

@@ -22,8 +22,9 @@ import { api, mensagemDe } from '../comum/api'
 import { VAZIO } from '../comum/formato'
 import { parametro } from '../comum/endereco'
 import { CadastroDeLembrete } from './CadastroDeLembrete'
+import { CancelamentoDeLembrete } from './CancelamentoDeLembrete'
 import { SituacaoDoLembrete } from './SituacaoDoLembrete'
-import { estaAtrasado, naOrdem, nomeDaSituacao, quandoDo, type Lembrete } from './tipos'
+import { emAberto, estaAtrasado, naOrdem, nomeDaSituacao, quandoDo, type Lembrete } from './tipos'
 
 const COLUNAS = 5
 
@@ -32,16 +33,18 @@ const SITUACOES = [
   { valor: 'pendentes', nome: 'Pendentes' },
   { valor: 'atrasados', nome: 'Atrasados' },
   { valor: 'feitos', nome: 'Feitos' },
+  { valor: 'cancelados', nome: 'Cancelados' },
 ]
 
 function naSituacao(lembrete: Lembrete, situacao: string): boolean {
-  if (situacao === 'pendentes') return !lembrete.feito
+  if (situacao === 'pendentes') return emAberto(lembrete)
   if (situacao === 'atrasados') return estaAtrasado(lembrete)
   if (situacao === 'feitos') return lembrete.feito
+  if (situacao === 'cancelados') return lembrete.cancelado
   return true
 }
 
-// Ninguém é excluído: o lembrete sai da frente ao ser marcado como feito e pode ser reaberto.
+// Ninguém é excluído: o lembrete sai da frente ao ser marcado como feito ou cancelado, e pode ser reaberto.
 export function Lembretes() {
   const [lembretes, setLembretes] = useState<Lembrete[]>()
   const [falha, setFalha] = useState<string>()
@@ -54,6 +57,7 @@ export function Lembretes() {
   })
   const [anotando, setAnotando] = useState(false)
   const [alterando, setAlterando] = useState<Lembrete | null>(null)
+  const [cancelando, setCancelando] = useState<Lembrete | null>(null)
   const [aviso, setAviso] = useState<string>()
 
   const carregar = useCallback(() => {
@@ -78,12 +82,19 @@ export function Lembretes() {
   async function mudarSituacao(lembrete: Lembrete) {
     setRecusa(undefined)
     try {
-      await api.gravar(`/api/lembretes/${lembrete.id}/${lembrete.feito ? 'reabrir' : 'concluir'}`)
-      setAviso(lembrete.feito ? 'Lembrete reaberto.' : 'Lembrete marcado como feito.')
+      const aberto = emAberto(lembrete)
+      await api.gravar(`/api/lembretes/${lembrete.id}/${aberto ? 'concluir' : 'reabrir'}`)
+      setAviso(aberto ? 'Lembrete marcado como feito.' : 'Lembrete reaberto.')
       carregar()
     } catch (erro) {
       setRecusa(mensagemDe(erro))
     }
+  }
+
+  function cancelado() {
+    setCancelando(null)
+    setAviso('Lembrete cancelado.')
+    carregar()
   }
 
   if (falha) {
@@ -167,10 +178,13 @@ export function Lembretes() {
                   >
                     <OverflowMenu aria-label={`Ações do lembrete ${lembrete.descricao}`} flipped size="sm">
                       <OverflowMenuItem
-                        itemText={lembrete.feito ? 'Reabrir' : 'Marcar como feito'}
+                        itemText={emAberto(lembrete) ? 'Marcar como feito' : 'Reabrir'}
                         onClick={() => mudarSituacao(lembrete)}
                       />
                       <OverflowMenuItem itemText="Alterar" onClick={() => setAlterando(lembrete)} />
+                      {emAberto(lembrete) && (
+                        <OverflowMenuItem itemText="Cancelar lembrete" onClick={() => setCancelando(lembrete)} />
+                      )}
                     </OverflowMenu>
                   </TableCell>
                 </LinhaQueAbre>
@@ -189,6 +203,7 @@ export function Lembretes() {
         }}
         aoGravar={gravado}
       />
+      <CancelamentoDeLembrete lembrete={cancelando} aoFechar={() => setCancelando(null)} aoCancelar={cancelado} />
     </Stack>
   )
 }

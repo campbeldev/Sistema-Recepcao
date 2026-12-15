@@ -62,7 +62,7 @@ function minutosDesde(momento: Date, agora: Date): number {
  * Lembrete de hoje sem hora vale o dia todo: só é perguntado amanhã.
  */
 function venceu(lembrete: Lembrete, agora: Date): boolean {
-  if (lembrete.feito) return false
+  if (lembrete.feito || lembrete.cancelado) return false
   const hoje = hojeNaApi()
   if (lembrete.dia < hoje) return true
   if (lembrete.dia > hoje) return false
