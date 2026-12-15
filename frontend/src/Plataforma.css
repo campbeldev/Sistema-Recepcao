@@ -2,3 +2,17 @@
 html {
   font-size: 106.25%;
 }
+
+/* O grupo Recepção do menu fica sempre aberto: o título não recolhe as telas e não mostra a seta. */
+.cds--side-nav__submenu {
+  pointer-events: none;
+}
+
+.cds--side-nav__submenu .cds--side-nav__icon.cds--side-nav__submenu-chevron {
+  display: none;
+}
+
+.cds--side-nav__menu {
+  max-block-size: none;
+  visibility: inherit;
+}

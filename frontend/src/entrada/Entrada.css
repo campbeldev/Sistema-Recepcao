@@ -8,7 +8,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
-/* A metade preta: o mesmo preto do cabeçalho e do menu, com o traço vermelho da Campbel. */
+/* A metade preta: o mesmo preto do cabeçalho e do menu. */
 /* Fundo: a foto das máquinas ao amanhecer, escurecida (mais no alto e embaixo, onde fica o texto). */
 .recepcao-entrada__marca {
   background-color: #161616;
@@ -43,13 +43,6 @@
   color: #c6c6c6;
   font-size: 1rem;
   line-height: 1.4;
-}
-
-.recepcao-entrada__faixa {
-  display: block;
-  width: 4rem;
-  height: 4px;
-  background: var(--campbel-vermelho, #e20712);
 }
 
 .recepcao-entrada__marca small {
@@ -127,7 +120,6 @@
   }
 
   .recepcao-entrada__marca p,
-  .recepcao-entrada__faixa,
   .recepcao-entrada__marca small {
     display: none;
   }

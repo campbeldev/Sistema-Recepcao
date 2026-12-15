@@ -84,7 +84,6 @@ export function Entrada({ csrf }: Props) {
           <h1>Recepção</h1>
           <p>As reuniões nas salas, quem recebe, quem vem e os lembretes do dia.</p>
         </div>
-        <span className="recepcao-entrada__faixa" aria-hidden="true" />
         <small>Plataforma Campbel</small>
       </div>
 
